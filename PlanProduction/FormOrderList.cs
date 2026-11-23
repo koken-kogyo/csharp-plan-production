@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace PlanProduction
@@ -63,7 +64,7 @@ namespace PlanProduction
             dataGridView1.SelectionChanged += DataGridView1_SelectionChanged;
             dataGridView1.CellMouseDown += DataGridView1_CellMouseDown;
             dataGridView1.ColumnHeaderMouseClick += DataGridView1_ColumnHeaderMouseClick;
-            //dataGridView1.SortCompare += DataGridView1_SortCompare;
+            dataGridView1.SortCompare += DataGridView1_SortCompare;
             buttonRefresh.Click += ButtonRefresh_Click;
 
             // コントロールの初期化
@@ -121,6 +122,11 @@ namespace PlanProduction
             {
                 // EWUベンダーの手配データ取得 (60420, 60430)
                 ret = DBAccessor.ReadD0410Pivot(ref dtDataSource, OdCdSetting, "EWUBEND");
+            }
+            else if (OdCdSetting.OdCd.StartsWith("6032X"))
+            {
+                // 本社HB&油B の手配データ取得 (6032X)
+                ret = DBAccessor.ReadD0410Pivot(ref dtDataSource, OdCdSetting, "HB&油B");
             }
             else
             {
@@ -192,7 +198,7 @@ namespace PlanProduction
                 // KM5030:CT
                 var find5030Row = dtKM5030GroupBy.AsEnumerable()
                     .Where(r =>
-                        r.Field<string>("ODCD") == row["ODCD"].ToString() &&
+                        r.Field<string>("ODCD").StartsWith(row["ODCD"].ToString()) &&
                         System.Text.RegularExpressions.Regex.IsMatch(
                             row["KTCD"].ToString(),
                             r.Field<string>("WKGRCD").Replace("%", ".*").Replace("_", ".") + "$"
@@ -211,7 +217,7 @@ namespace PlanProduction
                 // KM5020:作業内容、段取時間
                 var find5020Row = dtKM5020GroupBy.AsEnumerable()
                     .Where(r =>
-                        r.Field<string>("ODCD") == row["ODCD"].ToString() &&
+                        r.Field<string>("ODCD").StartsWith(row["ODCD"].ToString()) &&
                         System.Text.RegularExpressions.Regex.IsMatch(
                             row["KTCD"].ToString(),
                             r.Field<string>("WKGRCD").Replace("%", ".*").Replace("_", ".") + "$"
@@ -342,6 +348,26 @@ namespace PlanProduction
                 Color.Black,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
         }
+        // 「金型」の場合はサイズ順にソート
+        private void DataGridView1_SortCompare(object sender, DataGridViewSortCompareEventArgs e)
+        {
+            string s1 = e.CellValue1?.ToString() ?? "";
+            string s2 = e.CellValue2?.ToString() ?? "";
+
+            if (!s1.StartsWith("金型")) return;
+
+            Match m1 = Regex.Match(s1, @"\d+");
+            Match m2 = Regex.Match(s2, @"\d+");
+
+            if (m1.Success && m2.Success)
+            {
+                int n1 = int.Parse(m1.Value);
+                int n2 = int.Parse(m2.Value);
+
+                e.SortResult = n1.CompareTo(n2);
+                e.Handled = true;
+            }
+        }
 
 
 
@@ -462,12 +488,47 @@ namespace PlanProduction
 
                     string sortExpression;
 
+                    if (OdCdSetting.OdCd.StartsWith("603")
+                    && dataGridView1.Columns[current].HeaderText == "段取内容")
+                    {
+                        if (!dt.Columns.Contains("段取内容Sort"))
+                        {
+                            dt.Columns.Add("段取内容Sort", typeof(double));
+
+                            foreach (DataRow row in dt.Rows)
+                            {
+                                string text = row["段取内容"]?.ToString() ?? "";
+
+                                var m = System.Text.RegularExpressions.Regex.Match(text, @"\d+(\.\d+)?");
+                                row["段取内容Sort"] = m.Success ? double.Parse(m.Value) : 0;
+                            }
+                        }
+
+                        if (lastClickedColumnIndex == current)
+                        {
+                            lastSortAscending = !lastSortAscending;
+                        }
+                        string dir = lastSortAscending ? "ASC" : "DESC";
+                        sortExpression = $"段取内容Sort {dir}";
+
+                        //lastClickedColumnIndex = current;
+                        //lastSortAscending = !lastSortAscending;
+                        //return;
+                    }
                     // 同じ列をクリックした場合 → 昇順／降順を反転
-                    if (lastClickedColumnIndex == current)
+                    else if (lastClickedColumnIndex == current)
                     {
                         lastSortAscending = !lastSortAscending;
                         string dir = lastSortAscending ? "ASC" : "DESC";
-                        sortExpression = $"{colCurrent} {dir}";
+
+                        if (OdCdSetting.OdCd.StartsWith("603") && dataGridView1.Columns[current].HeaderText == "段取内容")
+                        {
+                            sortExpression = $"段取内容Sort {dir}";
+                        }
+                        else
+                        {
+                            sortExpression = $"{colCurrent} {dir}";
+                        }
                     }
                     else
                     {
@@ -482,7 +543,15 @@ namespace PlanProduction
                         // 今回列は ASC 固定（初回クリック時）
                         if (colPrevious != null)
                         {
-                            sortExpression = $"{colCurrent} ASC, {colPrevious} ASC";
+                            string dir = lastSortAscending ? "ASC" : "DESC";
+                            if (OdCdSetting.OdCd.StartsWith("603") && colPrevious == "段取内容")
+                            {
+                                sortExpression = $"{colCurrent} ASC, 段取内容Sort {dir}";
+                            }
+                            else
+                            {
+                                sortExpression = $"{colCurrent} ASC, {colPrevious} {dir}";
+                            }
                         }
                         else
                         {
@@ -752,5 +821,9 @@ namespace PlanProduction
             return list;
         }
 
+        private void checkBoxTopMost_CheckedChanged(object sender, EventArgs e)
+        {
+            this.TopMost = checkBoxTopMost.Checked;
+        }
     }
 }

@@ -35,6 +35,7 @@
             buttonClose = new System.Windows.Forms.Button();
             buttonRefresh = new System.Windows.Forms.Button();
             panel1 = new System.Windows.Forms.Panel();
+            checkBoxTopMost = new System.Windows.Forms.CheckBox();
             checkBoxWKCOMMENT = new System.Windows.Forms.CheckBox();
             checkBoxDANDORI = new System.Windows.Forms.CheckBox();
             checkBoxKTSEQ = new System.Windows.Forms.CheckBox();
@@ -158,6 +159,7 @@
             // 
             // panel1
             // 
+            panel1.Controls.Add(checkBoxTopMost);
             panel1.Controls.Add(checkBoxWKCOMMENT);
             panel1.Controls.Add(checkBoxDANDORI);
             panel1.Controls.Add(checkBoxKTSEQ);
@@ -172,6 +174,20 @@
             panel1.Name = "panel1";
             panel1.Size = new System.Drawing.Size(900, 61);
             panel1.TabIndex = 3;
+            // 
+            // checkBoxTopMost
+            // 
+            checkBoxTopMost.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right;
+            checkBoxTopMost.AutoSize = true;
+            checkBoxTopMost.Font = new System.Drawing.Font("Yu Gothic UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 128);
+            checkBoxTopMost.ForeColor = System.Drawing.SystemColors.ControlDark;
+            checkBoxTopMost.Location = new System.Drawing.Point(428, 12);
+            checkBoxTopMost.Name = "checkBoxTopMost";
+            checkBoxTopMost.Size = new System.Drawing.Size(105, 19);
+            checkBoxTopMost.TabIndex = 10;
+            checkBoxTopMost.Text = "常に手前で表示";
+            checkBoxTopMost.UseVisualStyleBackColor = true;
+            checkBoxTopMost.CheckedChanged += checkBoxTopMost_CheckedChanged;
             // 
             // checkBoxWKCOMMENT
             // 
@@ -259,7 +275,7 @@
             labelTitleOdCd.Font = new System.Drawing.Font("Yu Gothic UI", 18F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, 128);
             labelTitleOdCd.Location = new System.Drawing.Point(9, 9);
             labelTitleOdCd.Name = "labelTitleOdCd";
-            labelTitleOdCd.Size = new System.Drawing.Size(226, 32);
+            labelTitleOdCd.Size = new System.Drawing.Size(302, 32);
             labelTitleOdCd.TabIndex = 1;
             labelTitleOdCd.Text = "【6031A】 横ﾌﾟﾚｽ1(HWP503)";
             labelTitleOdCd.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -450,5 +466,6 @@
         private System.Windows.Forms.Button buttonChangeView;
         private System.Windows.Forms.CheckBox checkBoxDANDORI;
         private System.Windows.Forms.CheckBox checkBoxWKCOMMENT;
+        private System.Windows.Forms.CheckBox checkBoxTopMost;
     }
 }

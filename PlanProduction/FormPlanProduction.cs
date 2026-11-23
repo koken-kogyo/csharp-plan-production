@@ -401,7 +401,7 @@ namespace PlanProduction
 
             btn.MouseLeave += (s, e) =>
             {
-                btn.BackColor = (btn.Text.Contains(selectedOdCd)) ? Color.LightGreen : Color.LightGray;
+                btn.BackColor = (btn.Text.Contains(selectedOdCd + "\n")) ? Color.LightGreen : Color.LightGray;
             };
             return btn;
         }

@@ -529,7 +529,10 @@ namespace PlanProduction
             {
                 if (oraCnn is null) OpenOraSchema();
                 // 特別処理
-                string odcdin = (opt == "EWUBEND") ? "('60420','60430')" : $"'{s.OdCd}'";
+                string odcdin = 
+                    (opt == "EWUBEND") ? "('60420','60430')" :
+                    (opt == "HB&油B") ? "('6032X')" :
+                    $"'{s.OdCd}'";
 
                 // trunc(sysdate)前後の7営業日を取得して FROM ～ TO を決める
                 DataTable fromtoDt = new();
@@ -597,6 +600,15 @@ namespace PlanProduction
                 string casewhenList = string.Join(" ", conditions) + " ";
                 if (conditions.Count == 0) casewhenList = "when \"12/31\" is not null then 1 ";
 
+
+                // 6032X:HB&油Bの追加条件（特別処理）
+                string condition6032X = string.Empty;
+                if (s.OdCd.StartsWith("6032X"))
+                {
+                    condition6032X = "and a.HMCD in (select HMCD from "
+                        + $"{Common.DbConfig[Common.DB_CONFIG_EM].Schema}.KM5020 where ODCD='{s.OdCd}') ";
+                }
+
                 // 実際の取得
                 sql =
                     "WITH pivot as ( "
@@ -618,6 +630,7 @@ namespace PlanProduction
                                 + "and a.EDDT between sysdate - 30 and sysdate + 30 "
                                 + $"and a.ODCD in {odcdin} and a.KTCD like '{s.KtCd}' and a.ODRSTS in ('2', '3') "
                                 + "and a.ODRNO > to_char(sysdate - 90, 'YYMM') || '000000' "
+                                + condition6032X
                         + ") src "
                         + "PIVOT ( "
                             + "SUM(ODRQTY) "

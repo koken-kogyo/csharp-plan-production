@@ -4,6 +4,7 @@ using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -71,6 +72,8 @@ namespace PlanProduction
             dataGridViewPlan.DragDrop += DataGridView_DragDrop;                     // ドラッグ＆ドロップ
             dataGridViewPlan.AllowDrop = true;                                      // ドラッグ＆ドロップ
             dataGridViewPlan.RowsAdded += DataGridView_RowsAdded;                   // 新規行追加
+            dataGridViewPlan.ColumnHeaderMouseClick += DataGridViewPlan_ColumnHeaderMouseClick; // ヘッダークリックで再計算
+            dataGridViewPlan.SortCompare += DataGridViewPlan_SortCompare;           // odcd==603 &&「金型」の場合はサイズ順にソート
             // 「実績入力」イベント登録（共用）
             dataGridViewAchieve.KeyDown += DataGridView_KeyDown;
             dataGridViewAchieve.CellBeginEdit += DataGridView_CellBeginEdit;        // セル編集開始
@@ -83,6 +86,35 @@ namespace PlanProduction
             dataGridViewAchieve.DragDrop += DataGridView_DragDrop;                  // ドラッグ＆ドロップ
             dataGridViewAchieve.AllowDrop = true;                                   // ドラッグ＆ドロップ
             dataGridViewAchieve.RowsAdded += DataGridView_RowsAdded;                // 新規行追加
+        }
+
+        // データの並び替えをした場合は再計算を行う
+        private void DataGridViewPlan_ColumnHeaderMouseClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            CalculatePlan();
+            isPlanChanged = true;
+        }
+        // odcd==603 &&「金型」の場合はサイズ順にソート
+        private void DataGridViewPlan_SortCompare(object sender, DataGridViewSortCompareEventArgs e)
+        {
+            if (!OdCdSetting.OdCd.StartsWith("603")) return;
+
+            string s1 = e.CellValue1?.ToString() ?? "";
+            string s2 = e.CellValue2?.ToString() ?? "";
+
+            if (!s1.StartsWith("金型")) return;
+
+            Match m1 = Regex.Match(s1, @"\d+(\.\d+)?");
+            Match m2 = Regex.Match(s2, @"\d+(\.\d+)?");
+
+            if (m1.Success && m2.Success)
+            {
+                double n1 = double.Parse(m1.Value);
+                double n2 = double.Parse(m2.Value);
+
+                e.SortResult = n1.CompareTo(n2);
+                e.Handled = true;
+            }
         }
 
         // 「コールバック関数」（別画面の「手配一覧」で選択されたアイテムを受け取る為）
@@ -279,8 +311,10 @@ namespace PlanProduction
                 string hmcd = row["品番"].ToString();
                 double ct = row["CT"].ToDoubleOrDefault();
                 int qty = row["本数"].ToIntOrDefault();
-                string starttime = DateTime.Parse(row["開始時刻"].ToString()).ToString("HH:mm");
-                string endtime = DateTime.Parse(row["終了時刻"].ToString()).ToString("HH:mm");
+                string starttime = (row["開始時刻"] != DBNull.Value)
+                    ? DateTime.Parse(row["開始時刻"].ToString()).ToString("HH:mm") : "";
+                string endtime = (row["終了時刻"] != DBNull.Value)
+                    ? DateTime.Parse(row["終了時刻"].ToString()).ToString("HH:mm") : "";
                 int breaktime = row["休憩時間"].ToIntOrDefault();
                 string tannm = row["作業者"].ToString();
                 string note = row["備考"].ToString();
@@ -882,7 +916,7 @@ namespace PlanProduction
          * 
          */
         // 「計画印刷」と「計画保存」
-        private void ButtonPlanPrint_Click(object sender, EventArgs e)
+        private async void ButtonPlanPrint_Click(object sender, EventArgs e)
         {
             if (dataGridViewPlan.Rows.Count <= 1)
             {
@@ -895,13 +929,30 @@ namespace PlanProduction
                 if (MessageBox.Show($"既にファイルが存在しています．\n上書きしてもよろしいですか？\n\n{SaveFullPath}", "上書き確認",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                 {
-                    File.Delete(SaveFullPath);
+                    try
+                    {
+                        File.Delete(SaveFullPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Bookを自動で閉じるよういろいろ頑張ったが無理だったので手動削除を依頼
+                        MessageBox.Show("上書きに失敗しました．\nファイルを閉じてください．\n\n" + ex.Message, "確認", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
                 }
                 else
                 {
                     return;
                 }
             }
+
+            // 処理中画面
+            this.UseWaitCursor = true;
+            var frmWait = new FormWaiting();
+            frmWait.Show();
+            await Task.Delay(1000);
+
+
             DataTable dtM0510 = new DataTable();
             DataTable dtD0520 = new DataTable();
             // 6031D:自プレス１、6031F:自プレス３専用処理（雛形Excelとセットで変更する事）
@@ -939,6 +990,9 @@ namespace PlanProduction
             bool ret = Common.PrintPlan(ref dataGridViewPlan, odcd, PlanDate, textBoxPlan可動率.Text, OdCdSetting.FullPath, SaveFullPath, dtM0510, dtD0520);
             // 「計画保存」
             if (ret) ButtonPlanSave_Click(sender, e);
+            // 終了
+            this.UseWaitCursor = false;
+            frmWait.Close();
             isPlanChanged = false;
         }
         // 「計画クリア」
