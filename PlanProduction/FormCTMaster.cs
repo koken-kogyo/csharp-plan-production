@@ -83,15 +83,25 @@ namespace PlanProduction
             //    // 手配品番マスタ取得
             //    DBAccessor.ReadD0440ConvertToMaster(ref dtD0410, OdCdSetting.OdCd, OdCdSetting.KtCd);
             //}
+            // EWUベンダーの手配データ取得 (60420, 60430)
             if (OdCdSetting.OdCd == "60460")
             {
-                // 手配品番マスタ取得
-                DBAccessor.ReadD0410ConvertToMaster(ref dtD0410, OdCdSetting.OdCd, OdCdSetting.KtCd, "EWUBEND");
+                DBAccessor.ReadD0410ConvertToMaster(ref dtD0410, OdCdSetting, "EWUBEND");
             }
+            // 本社HB&油B の手配データ取得 (6032X)
+            else if (OdCdSetting.OdCd.StartsWith("6032X"))
+            {
+                DBAccessor.ReadD0410ConvertToMaster(ref dtD0410, OdCdSetting, "HB&油B");
+            }
+            // ｼﾞ炉 の手配データ取得 (60720, 60708)
+            else if (OdCdSetting.OdCd.StartsWith("6072X"))
+            {
+                DBAccessor.ReadD0410ConvertToMaster(ref dtD0410, OdCdSetting, "ｼﾞ炉");
+            }
+            // 手配品番マスタ取得
             else
             {
-                // 手配品番マスタ取得
-                DBAccessor.ReadD0410ConvertToMaster(ref dtD0410, OdCdSetting.OdCd, OdCdSetting.KtCd);
+                DBAccessor.ReadD0410ConvertToMaster(ref dtD0410, OdCdSetting);
             }
 
             dataGridView1.AllowUserToAddRows = false;

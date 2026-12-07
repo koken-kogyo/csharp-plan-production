@@ -113,20 +113,25 @@ namespace PlanProduction
             var s = OdCdSetting;
 
             bool ret;
+            // ベンダーは手配日程データから＋５営業日分を取得
             if (s.OdCd.Substring(0, 4) == "6031")
             {
-                // ベンダーは手配日程データから＋５営業日分を取得
                 ret = DBAccessor.ReadD0440Pivot(ref dtDataSource, OdCdSetting);
             }
+            // EWUベンダーの手配データ取得 (60420, 60430)
             else if (OdCdSetting.OdCd == "60460")
             {
-                // EWUベンダーの手配データ取得 (60420, 60430)
                 ret = DBAccessor.ReadD0410Pivot(ref dtDataSource, OdCdSetting, "EWUBEND");
             }
+            // 本社HB&油B の手配データ取得 (6032X)
             else if (OdCdSetting.OdCd.StartsWith("6032X"))
             {
-                // 本社HB&油B の手配データ取得 (6032X)
                 ret = DBAccessor.ReadD0410Pivot(ref dtDataSource, OdCdSetting, "HB&油B");
+            }
+            // ｼﾞ炉 の手配データ取得 (60720, 60708)
+            else if (OdCdSetting.OdCd.StartsWith("6072X"))
+            {
+                ret = DBAccessor.ReadD0410Pivot(ref dtDataSource, OdCdSetting, "ｼﾞ炉");
             }
             else
             {
@@ -136,7 +141,7 @@ namespace PlanProduction
             if (ret)
             {
                 DBAccessor.ReadD0520FromPrevious(ref dtDataSource, ref dtD0520);  // 前工程の在庫を調べて取得
-                MargeDataTable(ref dtDataSource, ref dtD0520);                    // 手配データにマスタ情報と在庫情報を付与
+                MargeDataTable(ref dtDataSource, ref dtD0520, OdCdSetting.OdCd);  // 手配データにマスタ情報と在庫情報を付与
 
                 // 完成したデータテーブルをバインディング
                 dataGridView1.DataSource = dtDataSource;
@@ -144,12 +149,14 @@ namespace PlanProduction
                 // 手配リスト順番がSQLでは難しかったので、バインディング後に並び替える
                 int key1 = (s.SortOrder1 == 1) ? dataGridView1.Columns["品番"].Index :
                            (s.SortOrder1 == 2) ? dataGridView1.Columns["優先度"].Index :
-                           (s.SortOrder1 == 3) ? dataGridView1.Columns["段取内容"].Index :
+                           (s.SortOrder1 == 3 && !OdCdSetting.OdCd.StartsWith("6032")) ? dataGridView1.Columns["段取内容"].Index :
+                           (s.SortOrder1 == 3 && OdCdSetting.OdCd.StartsWith("6032")) ? dataGridView1.Columns["段取内容sort"].Index :
                            (s.SortOrder1 == 4) ? dataGridView1.Columns["品目略称"].Index :
                            dataGridView1.Columns["品番"].Index;
                 int key2 = (s.SortOrder2 == 1) ? dataGridView1.Columns["品番"].Index :
                            (s.SortOrder2 == 2) ? dataGridView1.Columns["優先度"].Index :
-                           (s.SortOrder2 == 3) ? dataGridView1.Columns["段取内容"].Index :
+                           (s.SortOrder2 == 3 && !OdCdSetting.OdCd.StartsWith("6032")) ? dataGridView1.Columns["段取内容"].Index :
+                           (s.SortOrder2 == 3 && OdCdSetting.OdCd.StartsWith("6032")) ? dataGridView1.Columns["段取内容sort"].Index :
                            (s.SortOrder2 == 4) ? dataGridView1.Columns["品目略称"].Index :
                            -1;
                 string col1 = dataGridView1.Columns[key1].DataPropertyName;
@@ -183,29 +190,43 @@ namespace PlanProduction
             dataGridView1.DataSource = dtCTMaster;
         }
         // CTと前工程在庫情報と在庫情報をくっつける
-        private void MargeDataTable(ref DataTable dt, ref DataTable d0520)
+        private void MargeDataTable(ref DataTable dt, ref DataTable d0520, string odcd)
         {
             dt.Columns.Add("前在", typeof(int));
             dt.Columns["前在"].SetOrdinal(8);    // 列を途中に割り込ませる
             dt.Columns.Add("CT", typeof(double));
             dt.Columns.Add("段取内容", typeof(string));
             dt.Columns.Add("段取時間", typeof(double));
+            if (odcd.StartsWith("6032"))
+            {
+                dt.Columns.Add("段取内容Sort", typeof(double));
+            }
             foreach (DataRow row in dt.Rows)
             {
                 //
                 // LinqにはLikeが無いので、手配KTCDとマスタWKGRCDのワイルドカードを正規表現に変換してマッチングする
                 //
                 // KM5030:CT
-                var find5030Row = dtKM5030GroupBy.AsEnumerable()
-                    .Where(r =>
-                        r.Field<string>("ODCD").StartsWith(row["ODCD"].ToString()) &&
-                        System.Text.RegularExpressions.Regex.IsMatch(
-                            row["KTCD"].ToString(),
-                            r.Field<string>("WKGRCD").Replace("%", ".*").Replace("_", ".") + "$"
-                        ) &&
-                        r.Field<string>("HMCD") == row["品番"].ToString()
-                    )
-                    .ToList();
+                List<DataRow> find5030Row;
+                if (odcd == "6072X")
+                {
+                    find5030Row = dtKM5030GroupBy.AsEnumerable()
+                        .Where(r => r.Field<string>("HMCD") == row["品番"].ToString())
+                        .ToList();
+                }
+                else
+                {
+                    find5030Row = dtKM5030GroupBy.AsEnumerable()
+                        .Where(r =>
+                            r.Field<string>("ODCD").StartsWith(row["ODCD"].ToString()) &&
+                            System.Text.RegularExpressions.Regex.IsMatch(
+                                row["KTCD"].ToString(),
+                                r.Field<string>("WKGRCD").Replace("%", ".*").Replace("_", ".") + "$"
+                            ) &&
+                            r.Field<string>("HMCD") == row["品番"].ToString()
+                        )
+                        .ToList();
+                }
                 if (find5030Row == null || find5030Row.Count == 0)
                 {
                     row["CT"] = 0;
@@ -215,7 +236,15 @@ namespace PlanProduction
                     row["CT"] = find5030Row[0]["CT"];
                 }
                 // KM5020:作業内容、段取時間
-                var find5020Row = dtKM5020GroupBy.AsEnumerable()
+                List<DataRow> find5020Row;
+                if (odcd == "6072X")
+                {
+                    find5020Row = dtKM5020GroupBy.AsEnumerable()
+                        .Where(r => r.Field<string>("HMCD") == row["品番"].ToString()).ToList();
+                }
+                else
+                {
+                    find5020Row = dtKM5020GroupBy.AsEnumerable()
                     .Where(r =>
                         r.Field<string>("ODCD").StartsWith(row["ODCD"].ToString()) &&
                         System.Text.RegularExpressions.Regex.IsMatch(
@@ -225,6 +254,7 @@ namespace PlanProduction
                         r.Field<string>("HMCD") == row["品番"].ToString()
                     )
                     .ToList();
+                }
                 if (find5020Row == null || find5020Row.Count == 0)
                 {
                     row["段取内容"] = "";
@@ -234,6 +264,12 @@ namespace PlanProduction
                 {
                     row["段取内容"] = find5020Row[0]["WORK"];
                     row["段取時間"] = find5020Row[0]["SETUPTMMP"];
+                    string text = row["段取内容"]?.ToString() ?? "";
+                    if (odcd.StartsWith("6032"))
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(text, @"\d+(\.\d+)?");
+                        row["段取内容Sort"] = m.Success ? double.Parse(m.Value) : 0;
+                    }
                 }
                 // D0520:前工程在庫
                 if (d0520.Rows.Count > 0)
@@ -488,7 +524,7 @@ namespace PlanProduction
 
                     string sortExpression;
 
-                    if (OdCdSetting.OdCd.StartsWith("603")
+                    if (OdCdSetting.OdCd.StartsWith("6032")
                     && dataGridView1.Columns[current].HeaderText == "段取内容")
                     {
                         if (!dt.Columns.Contains("段取内容Sort"))
@@ -521,7 +557,7 @@ namespace PlanProduction
                         lastSortAscending = !lastSortAscending;
                         string dir = lastSortAscending ? "ASC" : "DESC";
 
-                        if (OdCdSetting.OdCd.StartsWith("603") && dataGridView1.Columns[current].HeaderText == "段取内容")
+                        if (OdCdSetting.OdCd.StartsWith("6032") && dataGridView1.Columns[current].HeaderText == "段取内容")
                         {
                             sortExpression = $"段取内容Sort {dir}";
                         }
@@ -544,7 +580,7 @@ namespace PlanProduction
                         if (colPrevious != null)
                         {
                             string dir = lastSortAscending ? "ASC" : "DESC";
-                            if (OdCdSetting.OdCd.StartsWith("603") && colPrevious == "段取内容")
+                            if (OdCdSetting.OdCd.StartsWith("6032") && colPrevious == "段取内容")
                             {
                                 sortExpression = $"{colCurrent} ASC, 段取内容Sort {dir}";
                             }

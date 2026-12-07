@@ -56,7 +56,7 @@
             ControlBox = false;
             Controls.Add(label1);
             Name = "FormWaiting";
-            StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
+            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             Text = "処理中";
             FormClosing += FormWaiting_FormClosing;
             Load += FormWaiting_Load;
