@@ -975,10 +975,11 @@ namespace PlanProduction
             if (odcd.Substring(0, 4) == "6032")
             {
                 // DataGridView から品番＋手配先コードを重複なしで抽出
+                var odcd_original = (odcd.Substring(0, 5) == "6032X") ? odcd.Substring(0, 5) : odcd;
                 var hinbanList = dataGridViewPlan.Rows
                     .Cast<DataGridViewRow>()
                     .Where(r => r.Cells["Plan品番"].Value != null)
-                    .Select(r => r.Cells["Plan品番"].Value.ToString() + odcd)
+                    .Select(r => r.Cells["Plan品番"].Value.ToString() + odcd_original)
                     .Where(x => !string.IsNullOrWhiteSpace(x))
                     .Distinct()
                     .ToList();
