@@ -191,7 +191,7 @@ namespace PlanProduction
         // 「設定ファイルの保存先フォルダを開く」クリック
         private void buttonOpenExploler_Click(object sender, EventArgs e)
         {
-            var folder = Path.Join(Common.FsConfig[0].ShareName, "Applications", "設定ファイル");
+            var folder = Path.Join(Common.FsConfig[0].ShareName, "Applications", "雛形ファイル");
             System.Diagnostics.Process.Start("explorer.exe", @folder);
         }
 

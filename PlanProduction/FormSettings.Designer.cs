@@ -39,6 +39,7 @@
             comboBox1 = new System.Windows.Forms.ComboBox();
             label4 = new System.Windows.Forms.Label();
             panel3 = new System.Windows.Forms.Panel();
+            buttonOpenExploler = new System.Windows.Forms.Button();
             buttonInitialValue = new System.Windows.Forms.Button();
             label5 = new System.Windows.Forms.Label();
             buttonClear = new System.Windows.Forms.Button();
@@ -62,7 +63,6 @@
             ColumnExcel = new System.Windows.Forms.DataGridViewTextBoxColumn();
             ColumnFullPath = new System.Windows.Forms.DataGridViewTextBoxColumn();
             ColumnButton = new System.Windows.Forms.DataGridViewButtonColumn();
-            buttonOpenExploler = new System.Windows.Forms.Button();
             panel2.SuspendLayout();
             panel3.SuspendLayout();
             panel1.SuspendLayout();
@@ -162,6 +162,18 @@
             panel3.Name = "panel3";
             panel3.Size = new System.Drawing.Size(1271, 122);
             panel3.TabIndex = 33;
+            // 
+            // buttonOpenExploler
+            // 
+            buttonOpenExploler.Font = new System.Drawing.Font("Yu Gothic UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 128);
+            buttonOpenExploler.Location = new System.Drawing.Point(859, 66);
+            buttonOpenExploler.Margin = new System.Windows.Forms.Padding(4);
+            buttonOpenExploler.Name = "buttonOpenExploler";
+            buttonOpenExploler.Size = new System.Drawing.Size(218, 22);
+            buttonOpenExploler.TabIndex = 39;
+            buttonOpenExploler.Text = "雛型ファイル保存先フォルダを開く";
+            buttonOpenExploler.UseVisualStyleBackColor = true;
+            buttonOpenExploler.Click += buttonOpenExploler_Click;
             // 
             // buttonInitialValue
             // 
@@ -408,18 +420,6 @@
             ColumnButton.ToolTipText = "品番毎のCTを設定";
             ColumnButton.UseColumnTextForButtonValue = true;
             ColumnButton.Width = 80;
-            // 
-            // buttonOpenExploler
-            // 
-            buttonOpenExploler.Font = new System.Drawing.Font("Yu Gothic UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, 128);
-            buttonOpenExploler.Location = new System.Drawing.Point(859, 66);
-            buttonOpenExploler.Margin = new System.Windows.Forms.Padding(4);
-            buttonOpenExploler.Name = "buttonOpenExploler";
-            buttonOpenExploler.Size = new System.Drawing.Size(218, 22);
-            buttonOpenExploler.TabIndex = 39;
-            buttonOpenExploler.Text = "設定ファイルの保存先フォルダを開く";
-            buttonOpenExploler.UseVisualStyleBackColor = true;
-            buttonOpenExploler.Click += buttonOpenExploler_Click;
             // 
             // FormSrttings
             // 

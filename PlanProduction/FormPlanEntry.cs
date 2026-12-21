@@ -971,6 +971,7 @@ namespace PlanProduction
                 // 対象品番の品目手順マスタを取得
                 DBAccessor.GetM0510ToMaster(ref dtM0510, odcd, hinbanIn);
             }
+            // 在庫情報が欲しい場合はここ！
             // 6032x:BE1x曲げ専用処理（雛形_6032曲げ.xlsxとセットで変更する事）
             if (odcd.Substring(0, 4) == "6032")
             {
@@ -986,7 +987,23 @@ namespace PlanProduction
                 // Oracle IN 句形式に変換
                 string hinbanIn = string.Join(",", hinbanList.Select(x => $"'{x}'"));
                 // 対象品番の在庫情報を取得
-                DBAccessor.ReadD0520FromPrevious2(ref dtD0520, hinbanIn);
+                DBAccessor.ReadD0520FromPreviousBE(ref dtD0520, hinbanIn);
+            }
+            // 60513:F2ﾛｰ付けD専用処理（雛形_60513_F2ロー付けD.xlsxとセットで変更する事）
+            if (odcd == "60513")
+            {
+                // DataGridView から品番＋手配先コードを重複なしで抽出
+                var hinbanList = dataGridViewPlan.Rows
+                    .Cast<DataGridViewRow>()
+                    .Where(r => r.Cells["Plan品番"].Value != null)
+                    .Select(r => r.Cells["Plan品番"].Value.ToString() + odcd)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct()
+                    .ToList();
+                // Oracle IN 句形式に変換
+                string hinbanIn = string.Join(",", hinbanList.Select(x => $"'{x}'"));
+                // 対象品番の在庫情報を取得
+                DBAccessor.ReadD0520FromPreviousODCD(ref dtD0520, hinbanIn, odcd);
             }
             bool ret = Common.PrintPlan(ref dataGridViewPlan, odcd, PlanDate, textBoxPlan可動率.Text, OdCdSetting.FullPath, SaveFullPath, dtM0510, dtD0520);
             // 「計画保存」
